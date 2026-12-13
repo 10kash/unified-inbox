@@ -6,6 +6,43 @@
   <title>Unified Inbox — Download for Android</title>
   <link rel="stylesheet" href="styles.css">
   <link rel="icon" href="assets/app-icon.png" type="image/png">
+  <style>
+    .dl-banner {
+      display: none;
+      margin-top: 14px;
+      padding: 12px 14px;
+      border-radius: 12px;
+      font-size: 13.5px;
+      line-height: 1.45;
+      border: 1px solid rgba(255,255,255,0.10);
+      background: rgba(255,255,255,0.04);
+      color: #E5E7EB;
+    }
+    .dl-banner.show { display: block; }
+    .dl-banner.info { border-color: rgba(16,185,129,0.35); background: rgba(16,185,129,0.10); color: #D1FAE5; }
+    .dl-banner.warn { border-color: rgba(245,158,11,0.35); background: rgba(245,158,11,0.10); color: #FEF3C7; }
+    .dl-banner.err  { border-color: rgba(239,68,68,0.40); background: rgba(239,68,68,0.12); color: #FECACA; }
+    .dl-actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-top: 10px;
+    }
+    .dl-chip {
+      appearance: none;
+      border: 1px solid rgba(255,255,255,0.18);
+      background: rgba(255,255,255,0.06);
+      color: #F9FAFB;
+      font: inherit;
+      font-size: 12.5px;
+      font-weight: 600;
+      padding: 6px 12px;
+      border-radius: 8px;
+      cursor: pointer;
+    }
+    .dl-chip:hover { background: rgba(255,255,255,0.12); }
+    .btn-download.is-busy { opacity: 0.85; }
+  </style>
 </head>
 <body>
   <div class="page">
@@ -18,12 +55,12 @@
       </header>
 
       <section class="card" aria-label="Download the latest version">
-        <a class="btn-download" href="https://github.com/10kash/unified-inbox/releases/download/v1.15.3/unified-inbox-1.15.3.apk">
+        <a id="primary-dl" class="btn-download" data-dl="1.15.3" data-file="unified-inbox-1.15.3.apk" download="unified-inbox-1.15.3.apk" rel="noopener noreferrer" href="https://github.com/10kash/unified-inbox/releases/download/v1.15.3/unified-inbox-1.15.3.apk">
           <svg width="20" height="20" viewBox="0 0 24 24" fill="none" aria-hidden="true">
             <path d="M12 4v12m0 0 5-5m-5 5-5-5" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
             <path d="M5 19h14" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/>
           </svg>
-          Download for Android
+          <span class="btn-label">Download for Android</span>
         </a>
         <div class="meta">
           <span class="pill pill-latest">Latest</span>
@@ -33,6 +70,8 @@
           <span class="dot"></span>
           <span>11 December 2026</span>
         </div>
+        <div id="dl-status" class="dl-banner" role="status" aria-live="polite"></div>
+        <div id="env-notice" class="dl-banner warn" role="note"></div>
       </section>
 
       <section class="card tight">
@@ -123,14 +162,14 @@
             <span class="ver">Unified Inbox 1.15.2</span>
             <span class="when">6 December 2026 · 62 MB</span>
           </div>
-          <a class="btn-outline" href="https://github.com/10kash/unified-inbox/releases/download/v1.15.2/unified-inbox-1.15.2.apk">Download</a>
+          <a class="btn-outline" data-dl="1.15.2" data-file="unified-inbox-1.15.2.apk" download="unified-inbox-1.15.2.apk" rel="noopener noreferrer" href="https://github.com/10kash/unified-inbox/releases/download/v1.15.2/unified-inbox-1.15.2.apk">Download</a>
         </div>
         <div class="older-row" style="margin-top:12px;">
           <div class="info">
             <span class="ver">Unified Inbox 1.15.1</span>
             <span class="when">4 December 2026 · 22 MB · arm64 phones</span>
           </div>
-          <a class="btn-outline" href="https://github.com/10kash/unified-inbox/releases/download/v1.15.1/unified-inbox-1.15.1.apk">Download</a>
+          <a class="btn-outline" data-dl="1.15.1" data-file="unified-inbox-1.15.1.apk" download="unified-inbox-1.15.1.apk" rel="noopener noreferrer" href="https://github.com/10kash/unified-inbox/releases/download/v1.15.1/unified-inbox-1.15.1.apk">Download</a>
         </div>
       </section>
 
@@ -140,5 +179,131 @@
       </footer>
     </main>
   </div>
+  <script>
+    (function () {
+      var statusEl = document.getElementById('dl-status');
+      var envEl = document.getElementById('env-notice');
+      var lastUrl = '';
+      var lastVer = '';
+
+      function showBanner(el, kind, html) {
+        el.className = 'dl-banner show ' + kind;
+        el.innerHTML = html;
+      }
+
+      function copyText(text, btn) {
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          navigator.clipboard.writeText(text).then(function () {
+            if (btn) btn.textContent = 'Copied!';
+            setTimeout(function () { if (btn) btn.textContent = 'Copy direct link'; }, 2000);
+          }).catch(function () { fallbackCopy(text, btn); });
+        } else {
+          fallbackCopy(text, btn);
+        }
+      }
+
+      function fallbackCopy(text, btn) {
+        try {
+          var ta = document.createElement('textarea');
+          ta.value = text;
+          ta.style.position = 'fixed';
+          ta.style.opacity = '0';
+          document.body.appendChild(ta);
+          ta.select();
+          document.execCommand('copy');
+          document.body.removeChild(ta);
+          if (btn) btn.textContent = 'Copied!';
+          setTimeout(function () { if (btn) btn.textContent = 'Copy direct link'; }, 2000);
+        } catch (_) {
+          window.prompt('Copy this direct APK link:', text);
+        }
+      }
+
+      function triggerDownload(url, ver) {
+        lastUrl = url;
+        lastVer = ver;
+        if (navigator.onLine === false) {
+          showBanner(statusEl, 'err',
+            'You appear to be offline. Reconnect to the internet and try again.' +
+            '<div class="dl-actions"><button type="button" class="dl-chip" data-retry>Retry download</button></div>'
+          );
+          return;
+        }
+        showBanner(statusEl, 'info',
+          'Starting download for Unified Inbox v' + ver + '… Check your browser downloads bar.' +
+          '<div class="dl-actions">' +
+            '<button type="button" class="dl-chip" data-retry>Retry download</button>' +
+            '<button type="button" class="dl-chip" data-copy>Copy direct link</button>' +
+          '</div>'
+        );
+        try {
+          var a = document.createElement('a');
+          a.href = url;
+          a.download = 'unified-inbox-' + ver + '.apk';
+          a.rel = 'noopener noreferrer';
+          document.body.appendChild(a);
+          a.click();
+          document.body.removeChild(a);
+        } catch (err) {
+          showBanner(statusEl, 'err',
+            'Could not start the download automatically. Tap Retry or copy the link into Chrome.' +
+            '<div class="dl-actions">' +
+              '<button type="button" class="dl-chip" data-retry>Open download link</button>' +
+              '<button type="button" class="dl-chip" data-copy>Copy direct link</button>' +
+            '</div>'
+          );
+        }
+      }
+
+      document.querySelectorAll('a[data-dl]').forEach(function (link) {
+        link.addEventListener('click', function (e) {
+          e.preventDefault();
+          triggerDownload(link.href, link.getAttribute('data-dl'));
+        });
+      });
+
+      statusEl.addEventListener('click', function (e) {
+        var retryBtn = e.target.closest('[data-retry]');
+        if (retryBtn && lastUrl) {
+          if (navigator.onLine === false) {
+            showBanner(statusEl, 'err',
+              'Still offline. Check your connection and tap Retry again.' +
+              '<div class="dl-actions"><button type="button" class="dl-chip" data-retry>Retry download</button></div>'
+            );
+            return;
+          }
+          window.location.assign(lastUrl);
+          return;
+        }
+        var copyBtn = e.target.closest('[data-copy]');
+        if (copyBtn && lastUrl) {
+          copyText(lastUrl, copyBtn);
+        }
+      });
+
+      window.addEventListener('offline', function () {
+        showBanner(statusEl, 'err', 'Your internet connection dropped. Reconnect to download the APK.');
+      });
+      window.addEventListener('online', function () {
+        if (statusEl.classList.contains('err')) {
+          showBanner(statusEl, 'info', 'Back online—tap Download to get Unified Inbox.');
+        }
+      });
+
+      var ua = navigator.userAgent || '';
+      var isInApp = /FBAN|FBAV|Instagram|WhatsApp|Line\/|TikTok|Snapchat|MicroMessenger|wv\)/i.test(ua);
+      var isIOS = /iPhone|iPad|iPod/i.test(ua);
+      if (isInApp) {
+        showBanner(envEl, 'warn',
+          'You opened this inside an in-app browser, which can block APK downloads. If it fails, tap the menu (⋮) and choose <strong>Open in Chrome</strong>, or copy the link below.' +
+          '<div class="dl-actions"><button type="button" class="dl-chip" id="copy-page-btn">Copy page link</button></div>'
+        );
+        var cp = document.getElementById('copy-page-btn');
+        if (cp) cp.addEventListener('click', function () { copyText(window.location.href, cp); });
+      } else if (isIOS) {
+        showBanner(envEl, 'warn', 'Unified Inbox is currently for Android phones. Open this page on your Android device to install.');
+      }
+    })();
+  </script>
 </body>
 </html>
