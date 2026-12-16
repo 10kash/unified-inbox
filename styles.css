@@ -6,17 +6,17 @@
 @font-face { font-family: "Plus Jakarta Sans"; src: url("assets/PlusJakartaSans-ExtraBold.ttf") format("truetype"); font-weight: 800; font-style: normal; font-display: block; }
 
 :root {
-  --bg: #0F111A;
-  --bg-deep: #0B0D14;
-  --card: #161925;
-  --soft: #1D2130;
-  --soft-high: #232838;
-  --border: #2A2F42;
-  --text: #ECEDF5;
-  --muted: #9096AE;
-  --accent: #8B80FF;
-  --on-accent: #0E0B2E;
-  --accent-deep: #5B4CF5;
+  --bg: #0C0C0C;
+  --bg-deep: #0A0A0A;
+  --card: #181818;
+  --soft: #1B1B1B;
+  --soft-high: #232323;
+  --border: #2A2A2A;
+  --text: #F1EEE7;
+  --muted: #8E8C86;
+  --accent: #C8F04A;
+  --on-accent: #0C0C0C;
+  --accent-deep: #C8F04A;
   --mint: #14C8A0;
   --mint-dim: #14C8A022;
   --sunset: #FF7A59;
@@ -314,7 +314,7 @@ footer .by {
   color: var(--muted);
   margin: 0 0 6px;
 }
-footer .note { margin: 0; font-size: 12px; color: #6E7390; }
+footer .note { margin: 0; font-size: 12px; color: #75736D; }
 
 @media (min-width: 800px) {
   .wrap { padding: 64px 24px 72px; }
